@@ -4,10 +4,15 @@ $activeNav = 'dashboard';
 $needsCharts = true;
 
 require_once __DIR__ . '/../../includes/helpers.php';
+$dbApprovals = get_all_pending_approvals();
+$dbApprovalsCount = count($dbApprovals);
+$metrics = get_dashboard_metrics();
+$dbOnsite = get_onsite_visitors();
+
 require_once __DIR__ . '/../../includes/headerscript.php';
 require_once __DIR__ . '/../../includes/header.php';
 page_header('Site overview', 'A clear view of your people, visits, and daily operations.',
-    can_see('appointments') && !is_readonly()
+    can('appointments', 'create')
       ? '<a href="' . page_url('appointments', 'add') . '" class="btn btn-primary"><i class="bi bi-plus-lg me-2" aria-hidden="true"></i>New appointment</a>'
       : '');
 ?>
@@ -28,13 +33,13 @@ page_header('Site overview', 'A clear view of your people, visits, and daily ope
 </section>
 
 <!-- Minimalist KPI Stat Grid -->
-<div class="dashboard-section-label">People &amp; visits <span class="status status-muted">Sample data</span></div>
+<div class="dashboard-section-label">People &amp; visits</div>
 <div class="row g-3 mb-4">
   <?php
-    stat_tile('People on site now', 27, 'people-fill', '14 visitors · 11 contractors · 2 delivery', 'info');
-    stat_tile('Expected today', 38, 'calendar2-check', '12 arrived · 26 remaining', 'primary');
-    stat_tile('Pending approvals', count($APPROVALS), 'hourglass-split', '1 escalated request', 'warning');
-    stat_tile('Overdue visits', 3, 'clock-history', 'Exceeded pass validity limit', 'danger');
+    stat_tile('Appointments today', $metrics['apt_today'], 'calendar2-check', "{$metrics['apt_inside']} visits inside · {$metrics['apt_pending']} pending", 'primary');
+    stat_tile('Walk-ins today', $metrics['walkin_today'], 'person-walking', "{$metrics['walkin_inside']} visits inside · {$metrics['walkin_pending']} pending", 'warning');
+    stat_tile('People on site now', $metrics['total_people_inside'], 'people-fill', "{$metrics['apt_inside']} appointment visits · {$metrics['walkin_inside']} walk-in visits", 'info');
+    stat_tile('Pending approvals', $metrics['total_pending'], 'hourglass-split', "{$metrics['apt_pending']} appointments · {$metrics['walkin_pending']} walk-ins", 'warning');
   ?>
 </div>
 
@@ -108,22 +113,36 @@ page_header('Site overview', 'A clear view of your people, visits, and daily ope
             </tr>
           </thead>
           <tbody>
-          <?php foreach ($ONSITE as $o): ?>
+          <?php if (empty($dbOnsite)): ?>
             <tr>
-              <td><span class="ref-pill"><?= e($o['pass']) ?></span></td>
-              <td>
-                <div class="fw-semibold text-dark"><?= e($o['name']) ?></div>
-                <span class="table-subtext"><?= e($o['company']) ?> · <?= e($o['type']) ?></span>
-              </td>
-              <td><span class="text-dark small"><?= e($o['host']) ?></span></td>
-              <td><span class="text-muted small"><?= e($o['in']) ?></span></td>
-              <td>
-                <span class="badge bg-light text-dark border">
-                  <i class="bi bi-clock me-1 text-muted"></i><?= e($o['duration']) ?>
-                </span>
+              <td colspan="5" class="text-center py-4 text-muted small">
+                <i class="bi bi-people me-1"></i>No visitors currently inside premises.
               </td>
             </tr>
-          <?php endforeach; ?>
+          <?php else: ?>
+            <?php foreach (array_slice($dbOnsite, 0, 5) as $o): ?>
+              <tr>
+                <td><span class="ref-pill"><?= e($o['pass']) ?></span></td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="fw-semibold text-dark"><?= e($o['name']) ?></span>
+                    <?= visit_type_badge($o['type'] ?? '', (int)($o['is_walkin'] ?? 0) === 1) ?>
+                  </div>
+                  <span class="table-subtext"><?= e($o['company']) ?></span>
+                </td>
+                <td><span class="text-dark small"><?= e($o['host']) ?></span></td>
+                <td><span class="text-muted small"><?= e($o['in']) ?></span></td>
+                <td>
+                  <span class="badge bg-light text-dark border">
+                    <i class="bi bi-clock me-1 text-muted"></i><?= e($o['duration']) ?>
+                  </span>
+                  <?php if (!empty($o['is_overdue'])): ?>
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle ms-1">Overdue</span>
+                  <?php endif; ?>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          <?php endif; ?>
           </tbody>
         </table>
       </div>
@@ -134,24 +153,34 @@ page_header('Site overview', 'A clear view of your people, visits, and daily ope
     <div class="panel mb-4">
       <div class="panel-header">
         <h2 class="panel-title">Pending Approvals Queue</h2>
-        <a href="<?= page_url('approvals', 'list') ?>" class="btn btn-sm btn-outline-slate">View All (<?= count($APPROVALS) ?>)</a>
+        <a href="<?= page_url('approvals', 'list') ?>" class="btn btn-sm btn-outline-slate">View All (<?= $dbApprovalsCount ?>)</a>
       </div>
       <div class="list-group list-group-flush">
-        <?php foreach (array_slice($APPROVALS, 0, 4) as $a): ?>
-          <div class="list-group-item px-3 py-3 d-flex align-items-center justify-content-between gap-2 border-bottom">
-            <div>
-              <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="ref-pill small"><?= e($a['id']) ?></span>
-                <?= badge($a['due'] === 'escalated' ? 'Escalated' : $a['type']) ?>
-              </div>
-              <div class="text-dark fw-medium small"><?= e($a['subject']) ?></div>
-              <div class="text-muted small">Requested by <?= e($a['requester']) ?> · <?= e($a['site']) ?></div>
-            </div>
-            <div class="text-end">
-              <span class="badge bg-light text-muted border small"><?= e($a['age']) ?> ago</span>
-            </div>
+        <?php if (empty($dbApprovals)): ?>
+          <div class="list-group-item px-3 py-4 text-center text-muted small">
+            <i class="bi bi-check2-circle fs-3 d-block text-success mb-1"></i>
+            No pending approvals. All visit requests are cleared.
           </div>
-        <?php endforeach; ?>
+        <?php else: ?>
+          <?php foreach (array_slice($dbApprovals, 0, 4) as $a): ?>
+            <div class="list-group-item px-3 py-3 d-flex align-items-center justify-content-between gap-2 border-bottom">
+              <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="ref-pill small"><?= e($a['ref']) ?></span>
+                  <?= visit_type_badge($a['type'] ?? '', (int)($a['is_walkin'] ?? 0) === 1) ?>
+                  <?php if (!empty($a['due']) && $a['due'] === 'escalated'): ?>
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle small">Escalated</span>
+                  <?php endif; ?>
+                </div>
+                <div class="text-dark fw-medium small"><?= e($a['subject']) ?></div>
+                <div class="text-muted small">Requested by <?= e($a['requester']) ?> · <?= e($a['site']) ?></div>
+              </div>
+              <div class="text-end">
+                <span class="badge bg-light text-muted border small"><?= e($a['age']) ?> ago</span>
+              </div>
+            </div>
+          <?php endforeach; ?>
+        <?php endif; ?>
       </div>
     </div>
 

@@ -25,5 +25,6 @@ $currentUser = get_current_user_info();
   <link rel="stylesheet" href="<?= versioned_asset('assets/vendor/bootstrap/bootstrap.min.css') ?>">
   <link rel="stylesheet" href="<?= versioned_asset('assets/vendor/icons/bootstrap-icons.min.css') ?>">
   <link rel="stylesheet" href="<?= versioned_asset('assets/css/app.css') ?>">
+  <script>window.BASE_URL = '<?= rtrim(SITE_URL, '/') ?>';</script>
   <?= $extraHead ?? '' ?>
 </head>

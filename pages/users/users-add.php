@@ -65,7 +65,7 @@ page_header($pageTitle, "Manage and record $modTitle transactions.", $actions, [
           
           <div class="col-12 mt-4 pt-2 border-top d-flex gap-2">
             <?php if ($mode === 'view'): ?>
-              <?php if (!is_readonly()): ?>
+              <?php if (in_array($currentRole, ['super_admin', 'org_admin'], true)): ?>
                 <a href="<?= page_url('users', 'add') ?>?id=<?= urlencode($id) ?>&mode=edit" class="btn btn-primary px-4"><i class="bi bi-pencil me-1"></i>Edit Record</a>
               <?php endif; ?>
               <a href="<?= page_url('users', 'list') ?>" class="btn btn-outline-slate">Close</a>

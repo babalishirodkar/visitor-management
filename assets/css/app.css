@@ -1137,6 +1137,21 @@ kbd {
   color:#65528f;
 }
 
+.btn-action-icon.approve:hover {
+  background:#dcfce7;
+  color:#16a34a;
+}
+
+.btn-action-icon.reject:hover {
+  background:var(--danger-subtle);
+  color:var(--danger);
+}
+
+.btn-action-icon.info-btn:hover {
+  background:#fef3c7;
+  color:#b45309;
+}
+
 .btn:disabled,.btn.disabled {
   cursor:default;
   opacity:.55;
@@ -1610,6 +1625,19 @@ kbd {
   margin-bottom:.4rem;
 }
 
+.candidate-card {
+  cursor:pointer;
+  transition:border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+  background-color:var(--bg-card);
+  border:1px solid var(--border-light);
+}
+
+.candidate-card:hover {
+  border-color:var(--primary)!important;
+  background-color:var(--primary-subtle);
+  box-shadow:0 4px 10px rgba(22,119,108,.08);
+}
+
 .badge-wrap {
   display:flex;
   align-items:flex-start;
@@ -1823,6 +1851,11 @@ kbd {
 .timeline li.now::before {
   background:#c39447;
   box-shadow:0 0 0 3px #f5ead6;
+}
+
+.timeline li.bad::before {
+  background:#dc2626;
+  box-shadow:0 0 0 3px #fee2e2;
 }
 
 .timeline li b {
@@ -2639,4 +2672,159 @@ kbd {
     display:none!important;
   }
 }
+
+/* GateDesk SweetAlert2 Theme - Cohesive styling matching GateDesk design tokens */
+.swal2-container {
+  font-family: var(--font-sans) !important;
+  z-index: 1060 !important;
+}
+
+.swal2-container.swal2-backdrop-show {
+  background: rgba(19, 45, 57, 0.45) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.swal2-popup {
+  font-family: var(--font-sans) !important;
+  border-radius: var(--radius-lg, 14px) !important;
+  border: 1px solid var(--border-light, #dde5e6) !important;
+  box-shadow: 0 20px 50px rgba(19, 45, 57, 0.16) !important;
+  padding: 1.75rem 1.75rem 1.5rem !important;
+  color: var(--text-main, #203540) !important;
+  background: #ffffff !important;
+}
+
+.swal2-title {
+  font-family: var(--font-sans) !important;
+  font-size: 1.25rem !important;
+  font-weight: 600 !important;
+  color: var(--text-main, #203540) !important;
+  margin: 0 0 0.5rem !important;
+  padding: 0 !important;
+}
+
+.swal2-html-container {
+  font-family: var(--font-sans) !important;
+  font-size: 0.925rem !important;
+  line-height: 1.55 !important;
+  color: var(--text-muted, #5c707a) !important;
+  margin: 0.5rem 0 1.25rem !important;
+  padding: 0 !important;
+}
+
+.swal2-icon {
+  margin: 0.5rem auto 1rem !important;
+  width: 3.5rem !important;
+  height: 3.5rem !important;
+  border-width: 3px !important;
+}
+
+.swal2-icon.swal2-question {
+  border-color: var(--primary, #16776c) !important;
+  color: var(--primary, #16776c) !important;
+}
+
+.swal2-icon.swal2-warning {
+  border-color: #eab308 !important;
+  color: #ca8a04 !important;
+}
+
+.swal2-icon.swal2-success {
+  border-color: var(--success, #18714d) !important;
+  color: var(--success, #18714d) !important;
+}
+
+.swal2-icon.swal2-error {
+  border-color: var(--danger, #b83f4b) !important;
+  color: var(--danger, #b83f4b) !important;
+}
+
+.swal2-icon.swal2-info {
+  border-color: var(--info, #256a9b) !important;
+  color: var(--info, #256a9b) !important;
+}
+
+.swal2-actions {
+  margin: 1.25rem 0 0 !important;
+  gap: 0.65rem !important;
+  width: 100% !important;
+  justify-content: flex-end !important;
+}
+
+.swal2-actions button {
+  margin: 0 !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  padding: 0.55rem 1.25rem !important;
+  border-radius: var(--radius-sm, 6px) !important;
+  transition: all 0.15s ease-in-out !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.swal2-styled.swal2-confirm {
+  background-color: var(--primary, #16776c) !important;
+  color: #ffffff !important;
+  border: 1px solid transparent !important;
+}
+
+.swal2-styled.swal2-confirm:hover {
+  background-color: var(--primary-hover, #105e55) !important;
+  box-shadow: 0 2px 6px rgba(22, 119, 108, 0.25) !important;
+}
+
+.swal2-styled.swal2-confirm.btn-danger-swal {
+  background-color: var(--danger, #b83f4b) !important;
+}
+
+.swal2-styled.swal2-confirm.btn-danger-swal:hover {
+  background-color: #9e323d !important;
+  box-shadow: 0 2px 6px rgba(184, 63, 75, 0.25) !important;
+}
+
+.swal2-styled.swal2-cancel {
+  background-color: #ffffff !important;
+  color: var(--text-muted, #5c707a) !important;
+  border: 1px solid var(--border-light, #dde5e6) !important;
+}
+
+.swal2-styled.swal2-cancel:hover {
+  background-color: var(--bg-muted, #f0f4f4) !important;
+  color: var(--text-main, #203540) !important;
+}
+
+.swal2-input,
+.swal2-textarea {
+  font-family: var(--font-sans) !important;
+  font-size: 0.9rem !important;
+  border: 1px solid var(--border-medium, #c3d0d3) !important;
+  border-radius: var(--radius-sm, 6px) !important;
+  padding: 0.55rem 0.75rem !important;
+  color: var(--text-main, #203540) !important;
+  box-shadow: none !important;
+  margin: 0.75rem auto 0.25rem !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.swal2-input:focus,
+.swal2-textarea:focus {
+  border-color: var(--border-focus, #148477) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(20, 132, 119, 0.15) !important;
+}
+
+.swal2-validation-message {
+  font-family: var(--font-sans) !important;
+  font-size: 0.825rem !important;
+  background: var(--danger-subtle, #fff0f0) !important;
+  color: var(--danger, #b83f4b) !important;
+  border: 1px solid var(--danger-border, #efcbd0) !important;
+  border-radius: var(--radius-sm, 6px) !important;
+  margin-top: 0.5rem !important;
+  padding: 0.5rem 0.75rem !important;
+}
+
 

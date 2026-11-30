@@ -41,6 +41,148 @@
     bootstrap.Toast.getOrCreateInstance(el, { delay: 4500 }).show();
   };
 
+  // GateDesk SweetAlert2 Helpers with unified UI
+  window.confirmModal = function({
+    title = 'Are you sure?',
+    text = '',
+    html = '',
+    icon = 'question',
+    confirmButtonText = 'Confirm',
+    cancelButtonText = 'Cancel',
+    isDanger = false,
+    focusCancel = false
+  } = {}) {
+    if (typeof Swal === 'undefined') {
+      return Promise.resolve(window.confirm(text || title));
+    }
+    const customClass = {
+      confirmButton: isDanger ? 'swal2-confirm btn-danger-swal' : 'swal2-confirm',
+      cancelButton: 'swal2-cancel'
+    };
+    const opts = {
+      title,
+      icon,
+      showCancelButton: true,
+      confirmButtonText,
+      cancelButtonText,
+      focusCancel,
+      customClass,
+      reverseButtons: true,
+      allowOutsideClick: () => !Swal.isLoading()
+    };
+    if (html) opts.html = html;
+    else if (text) opts.text = text;
+
+    return Swal.fire(opts).then(result => result.isConfirmed);
+  };
+
+  window.promptModal = function({
+    title = 'Input Required',
+    text = '',
+    input = 'text',
+    inputValue = '',
+    inputPlaceholder = '',
+    confirmButtonText = 'Submit',
+    cancelButtonText = 'Cancel',
+    isDanger = false,
+    inputValidator = null
+  } = {}) {
+    if (typeof Swal === 'undefined') {
+      const val = window.prompt(text || title, inputValue);
+      return Promise.resolve(val);
+    }
+    const customClass = {
+      confirmButton: isDanger ? 'swal2-confirm btn-danger-swal' : 'swal2-confirm',
+      cancelButton: 'swal2-cancel'
+    };
+    return Swal.fire({
+      title,
+      text,
+      input,
+      inputValue,
+      inputPlaceholder,
+      showCancelButton: true,
+      confirmButtonText,
+      cancelButtonText,
+      reverseButtons: true,
+      customClass,
+      inputValidator: inputValidator || (val => {
+        if (!val || !val.trim()) return 'This field is required.';
+      })
+    }).then(result => {
+      if (result.isConfirmed) {
+        return result.value ? result.value.trim() : '';
+      }
+      return null;
+    });
+  };
+
+  window.alertModal = function({
+    title = 'Notice',
+    text = '',
+    html = '',
+    icon = 'info',
+    confirmButtonText = 'OK'
+  } = {}) {
+    if (typeof Swal === 'undefined') {
+      window.alert(text || title);
+      return Promise.resolve();
+    }
+    const opts = {
+      title,
+      icon,
+      confirmButtonText
+    };
+    if (html) opts.html = html;
+    else if (text) opts.text = text;
+
+    return Swal.fire(opts).then(() => {});
+  };
+
+
+  window.apiFetch = function (path, data = {}, method = 'POST') {
+    const base = (typeof window.BASE_URL !== 'undefined') ? window.BASE_URL : '';
+    let url = path.startsWith('http') ? path : (base + '/api/' + path.replace(/^\//, ''));
+    const headers = { 'Accept': 'application/json' };
+    const verb = method.toUpperCase();
+
+    const opts = { method: verb, headers };
+
+    if (verb === 'GET') {
+      if (data && Object.keys(data).length > 0) {
+        const sep = url.includes('?') ? '&' : '?';
+        url += sep + new URLSearchParams(data).toString();
+      }
+    } else {
+      if (typeof FormData !== 'undefined' && data instanceof FormData) {
+        opts.body = data;
+      } else {
+        headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(data);
+      }
+    }
+
+    return fetch(url, opts).then(async res => {
+      let payload = null;
+      try {
+        payload = await res.json();
+      } catch (_) {
+        payload = null;
+      }
+
+      if (!res.ok) {
+        const msg = payload?.message || `Server error (${res.status})`;
+        if (window.toast) window.toast(msg, 'Error');
+        return Promise.reject(new Error(msg));
+      }
+
+      return payload;
+    }).catch(err => {
+      console.error('API Fetch Error:', err);
+      return Promise.reject(err);
+    });
+  };
+
   // All controls for a table are evaluated together. Row text is cached until it changes.
   const tableGroups = new Map();
   $$('[data-filter-table]').forEach(control => {
@@ -244,8 +386,16 @@
     const remove = event.target.closest('[data-delete-name]');
     if (remove) window.confirmDelete(remove.dataset.deleteName, remove);
   });
-  window.confirmDelete = (name, button) => {
-    if (!confirm(`Are you sure you want to delete "${name}"?`)) return;
+  window.confirmDelete = async (name, button) => {
+    const ok = await window.confirmModal({
+      title: 'Delete Item?',
+      text: `Are you sure you want to delete "${name}"?`,
+      icon: 'warning',
+      confirmButtonText: 'Delete',
+      cancelButtonText: 'Cancel',
+      isDanger: true
+    });
+    if (!ok) return;
     const row = button.closest('tr');
     const finish = () => {
       $$('[data-bs-toggle="tooltip"]', row || button).forEach(el => bootstrap.Tooltip.getInstance(el)?.dispose());

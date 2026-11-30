@@ -3,6 +3,9 @@
 if (!defined('CONFIG_LOADED')) {
     define('CONFIG_LOADED', true);
 
+    // Set application timezone to match local server time (IST +05:30)
+    date_default_timezone_set('Asia/Kolkata');
+
     // Dynamic Protocol & Host Detection
     $is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') 
         || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443)
@@ -35,4 +38,19 @@ if (!defined('CONFIG_LOADED')) {
     // Global site constants
     define('APP_NAME', 'GateDesk');
     define('APP_TAGLINE', 'Enterprise Visitor & Gate Pass Management');
+    define('EARLY_ENTRY_GRACE_MIN', 30);
+    define('OVERSTAY_GRACE_MIN', 15);
+    define('OVERSTAY_REMINDER_MIN', 30);
+    define('MAX_PASS_REISSUES', 2);
+
+    if (!defined('INWARD_RECEIPT_REMINDER_HOURS')) define('INWARD_RECEIPT_REMINDER_HOURS', 24);
+    if (!defined('INWARD_RECEIPT_ESCALATION_HOURS')) define('INWARD_RECEIPT_ESCALATION_HOURS', 72);
+    if (!defined('MATERIAL_OUT_PASS_VALID_DAYS')) define('MATERIAL_OUT_PASS_VALID_DAYS', 3);
+    if (!defined('MATERIAL_IN_PASS_VALID_DAYS')) define('MATERIAL_IN_PASS_VALID_DAYS', 30);
+    if (!defined('INWARD_OVER_RECEIPT_TOLERANCE_PERCENT')) define('INWARD_OVER_RECEIPT_TOLERANCE_PERCENT', 5);
+    if (!defined('BLOCK_BLOCKED_VEHICLES')) define('BLOCK_BLOCKED_VEHICLES', false);
+
+    // Gate pass card dimensions (portrait, 3 x 4 in)
+    define('PASS_WIDTH_MM', 76);
+    define('PASS_HEIGHT_MM', 102);
 }

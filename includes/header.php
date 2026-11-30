@@ -9,7 +9,7 @@ foreach ($NAV as $key => $item) {
         $groups[$item[3]][$key] = $item; 
     }
 }
-$pendingApprovalsCount = count($APPROVALS ?? []);
+$pendingApprovalsCount = get_pending_approvals_count();
 $currentUser = get_current_user_info();
 ?>
 <body data-module="<?= e($activeNav) ?>">
@@ -105,10 +105,16 @@ $currentUser = get_current_user_info();
           <span class="live-pulse"></span><span>Demo workspace</span>
         </div>
         <!-- Notifications -->
-        <a href="<?= page_url('notifications', 'list') ?>" class="btn btn-icon position-relative" aria-label="Notifications" title="Notifications">
-          <i class="bi bi-bell"></i>
-          <span class="unread-dot"></span>
-        </a>
+        <div class="dropdown" id="notificationDropdown">
+          <button type="button" class="btn btn-icon position-relative" id="notificationBell" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications" title="Notifications">
+            <i class="bi bi-bell"></i><span id="notificationCount" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" hidden>0</span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end shadow-sm border-0 p-0">
+            <div class="dropdown-header d-flex align-items-center justify-content-between py-2"><span class="fw-semibold">Notifications</span><button type="button" class="btn btn-link btn-sm p-0" id="markNotificationsRead">Mark all read</button></div>
+            <div id="notificationDropdownList" class="list-group list-group-flush"><div class="px-3 py-3 small text-secondary">Loading notifications…</div></div>
+            <a class="dropdown-item text-center small py-2 border-top" href="<?= page_url('notifications', 'list') ?>">View all notifications</a>
+          </div>
+        </div>
 
         <!-- Role Preview & Profile Dropdown -->
         <div class="dropdown">
@@ -145,6 +151,37 @@ $currentUser = get_current_user_info();
         </div>
       </div>
     </header>
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const apiUrl = <?= json_encode(url('api/index.php')) ?>, bell = document.getElementById('notificationBell');
+      if (!bell) return;
+      const count = document.getElementById('notificationCount'), list = document.getElementById('notificationDropdownList');
+      let known = null;
+      const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+      async function api(action, payload = {}) {
+        const response = await fetch(apiUrl, {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({resource:'notifications', action, ...payload})});
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || 'Notifications unavailable');
+        return result;
+      }
+      async function refresh(showPopup = false) {
+        try {
+          const [number, items] = await Promise.all([api('count'), api('list', {unread:1, limit:5})]);
+          const unread = Number(number.count || 0); count.textContent = unread > 99 ? '99+' : unread; count.hidden = unread === 0;
+          const rows = items.data || [];
+          if (known !== null && showPopup && 'Notification' in window && Notification.permission === 'granted') {
+            rows.filter(item => Number(item.id) > known).reverse().forEach(item => new Notification(item.title, {body:item.message, icon:<?= json_encode(asset_url('assets/img/favicon.ico')) ?>}));
+          }
+          known = Math.max(known || 0, ...rows.map(item => Number(item.id) || 0));
+          list.innerHTML = rows.length ? rows.map(item => `<a href="${esc(item.link_url || <?= json_encode(page_url('notifications','list')) ?>)}" class="list-group-item list-group-item-action px-3 py-2" data-notification-id="${Number(item.id)}"><span class="fw-semibold small d-block">${esc(item.title)}</span><span class="small text-secondary d-block">${esc(item.message)}</span><span class="small text-muted">${esc(item.time_display)}</span></a>`).join('') : '<div class="px-3 py-3 small text-secondary">You are all caught up.</div>';
+        } catch (_) { list.innerHTML = '<div class="px-3 py-3 small text-secondary">Notifications are temporarily unavailable.</div>'; }
+      }
+      bell.addEventListener('click', () => { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); refresh(false); });
+      list.addEventListener('click', async event => { const item = event.target.closest('[data-notification-id]'); if (item) { event.preventDefault(); try { await api('mark_read', {id:Number(item.dataset.notificationId)}); } catch (_) {} location.href = item.href; } });
+      document.getElementById('markNotificationsRead')?.addEventListener('click', async () => { try { await api('mark_all_read'); await refresh(false); } catch (_) {} });
+      refresh(false); window.setInterval(() => refresh(true), 30000);
+    });
+    </script>
 
     <?php
       $blocked = isset($NAV[$activeNav]) && !can_see($activeNav);

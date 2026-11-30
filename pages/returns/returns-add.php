@@ -26,16 +26,17 @@ page_header($pageTitle, "Manage and record $modTitle transactions.", $actions, [
           <span class="ms-auto ref-pill"><?= e($id) ?></span>
         <?php endif; ?>
       </div>
+      <?php if (!$id): ?><div class="alert alert-info small">Return records are created when material is released from an outward pass. Open an existing return from the returns list to view its reconciliation details.</div><?php endif; ?>
       
-      <form method="POST" action="<?= page_url('returns', 'list') ?>" class="needs-validation" novalidate data-toast="Record saved successfully">
+      <form id="returnDetailForm" class="needs-validation" novalidate>
         <div class="row g-3">
           <div class="col-md-6">
             <label class="form-label req">Reference / Identifier</label>
-            <input type="text" class="form-control" name="ref" value="<?= e($id ?: strtoupper(substr('returns', 0, 3)) . '-' . date('y') . '-' . rand(1000, 9999)) ?>" <?= $mode === 'view' ? 'readonly' : 'required' ?>>
+            <input type="text" class="form-control" id="returnRef" value="<?= e($id) ?>" readonly>
           </div>
           <div class="col-md-6">
             <label class="form-label req">Site Location</label>
-            <select class="form-select" <?= $mode === 'view' ? 'disabled' : 'required' ?>>
+            <select class="form-select" id="returnSite" disabled>
               <?php foreach ($SITES as $s): ?>
                 <option <?= $s === $currentSite ? 'selected' : '' ?>><?= e($s) ?></option>
               <?php endforeach; ?>
@@ -43,36 +44,28 @@ page_header($pageTitle, "Manage and record $modTitle transactions.", $actions, [
           </div>
           <div class="col-12">
             <label class="form-label req">Description / Subject</label>
-            <input type="text" class="form-control" name="description" placeholder="Enter record details..." <?= $mode === 'view' ? 'readonly' : 'required' ?>>
+            <input type="text" class="form-control" id="returnItem" readonly>
           </div>
           <div class="col-md-6">
             <label class="form-label">Responsible Person / Officer</label>
-            <input type="text" class="form-control" name="officer" value="<?= e($currentUser['name'] ?? 'Officer') ?>" <?= $mode === 'view' ? 'readonly' : '' ?>>
+            <input type="text" class="form-control" id="returnOwner" readonly>
           </div>
           <div class="col-md-6">
             <label class="form-label">Status</label>
-            <select class="form-select" <?= $mode === 'view' ? 'disabled' : '' ?>>
-              <option>Active / Valid</option>
-              <option>Pending Approval</option>
-              <option>Under Review</option>
-              <option>Completed</option>
-            </select>
+            <input type="text" class="form-control" id="returnState" readonly>
           </div>
           <div class="col-12">
             <label class="form-label">Notes &amp; Observations</label>
-            <textarea class="form-control" rows="3" <?= $mode === 'view' ? 'readonly' : '' ?> placeholder="Security observations or compliance checklist..."></textarea>
+            <textarea class="form-control" id="returnRemarks" rows="3" readonly></textarea>
           </div>
+          <div class="col-md-6"><label class="form-label">Pass code</label><input type="text" class="form-control" id="returnPass" readonly></div>
+          <div class="col-md-6"><label class="form-label">Due date</label><input type="text" class="form-control" id="returnDue" readonly></div>
+          <div class="col-md-4"><label class="form-label">Issued quantity</label><input type="text" class="form-control" id="returnIssued" readonly></div>
+          <div class="col-md-4"><label class="form-label">Returned quantity</label><input type="text" class="form-control" id="returnReturned" readonly></div>
+          <div class="col-md-4"><label class="form-label">Outstanding</label><input type="text" class="form-control" id="returnOutstanding" readonly></div>
           
           <div class="col-12 mt-4 pt-2 border-top d-flex gap-2">
-            <?php if ($mode === 'view'): ?>
-              <?php if (!is_readonly()): ?>
-                <a href="<?= page_url('returns', 'add') ?>?id=<?= urlencode($id) ?>&mode=edit" class="btn btn-primary px-4"><i class="bi bi-pencil me-1"></i>Edit Record</a>
-              <?php endif; ?>
-              <a href="<?= page_url('returns', 'list') ?>" class="btn btn-outline-slate">Close</a>
-            <?php else: ?>
-              <button type="submit" class="btn btn-primary px-4"><?= $mode === 'edit' ? 'Save Changes' : 'Create Record' ?></button>
-              <a href="<?= page_url('returns', 'list') ?>" class="btn btn-outline-slate">Cancel</a>
-            <?php endif; ?>
+            <a href="<?= page_url('returns', 'list') ?>" class="btn btn-outline-slate">Back to returns</a>
           </div>
         </div>
       </form>
@@ -104,5 +97,30 @@ page_header($pageTitle, "Manage and record $modTitle transactions.", $actions, [
 
 <?php
 require_once __DIR__ . '/../../includes/footer.php';
-require_once __DIR__ . '/../../includes/footerscript.php';
+?>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const id = <?= json_encode($id) ?>;
+  const apiUrl = <?= json_encode(url('api/index.php')) ?>;
+  if (!id) return;
+  try {
+    const response = await fetch(apiUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resource: 'returns', action: 'get', id: Number(id) }) });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error(result.message || 'Could not load return record.');
+    const row = result.data.return;
+    document.getElementById('returnRef').value = row.id;
+    document.getElementById('returnSite').value = row.site_name || <?= json_encode($currentSite) ?>;
+    document.getElementById('returnItem').value = row.item_name;
+    document.getElementById('returnOwner').value = row.owner;
+    document.getElementById('returnState').value = row.state;
+    document.getElementById('returnRemarks').value = row.remarks || '';
+    document.getElementById('returnPass').value = row.pass_code;
+    document.getElementById('returnDue').value = row.due_display;
+    document.getElementById('returnIssued').value = `${row.issued_qty} ${row.unit}`;
+    document.getElementById('returnReturned').value = `${row.returned_qty} ${row.unit}`;
+    document.getElementById('returnOutstanding').value = `${row.outstanding_qty} ${row.unit}`;
+  } catch (error) { if (window.toast) window.toast(error.message, 'error'); else alert(error.message); }
+});
+</script>
+<?php require_once __DIR__ . '/../../includes/footerscript.php';
 ?>

@@ -24,6 +24,7 @@ if (!defined('DB_LOADED')) {
             ];
             try {
                 $pdo = new PDO($dsn, $db_user, $db_pass, $options);
+                $pdo->exec("SET time_zone = '+05:30'");
             } catch (PDOException $e) {
                 // If this is an API call, return JSON error
                 if (str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/api/')) {
@@ -39,8 +40,10 @@ if (!defined('DB_LOADED')) {
      * Send standard JSON API success response
      */
     function api_response($data = null, string $message = 'Success', int $statusCode = 200): void {
-        header('Content-Type: application/json; charset=utf-8');
-        http_response_code($statusCode);
+        if (!headers_sent()) {
+            header('Content-Type: application/json; charset=utf-8');
+            http_response_code($statusCode);
+        }
         echo json_encode([
             'success' => true,
             'message' => $message,
@@ -53,8 +56,10 @@ if (!defined('DB_LOADED')) {
      * Send standard JSON API error response
      */
     function api_error(string $message = 'Error', int $statusCode = 400, array $errors = []): void {
-        header('Content-Type: application/json; charset=utf-8');
-        http_response_code($statusCode);
+        if (!headers_sent()) {
+            header('Content-Type: application/json; charset=utf-8');
+            http_response_code($statusCode);
+        }
         echo json_encode([
             'success' => false,
             'message' => $message,
